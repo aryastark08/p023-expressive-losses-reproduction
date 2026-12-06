@@ -26,3 +26,7 @@ oval-bab/
 
 # raw tee'd logs contain tqdm carriage returns; commit the cleaned versions
 results/raw/
+
+# raw tee'd logs: commit only the carriage-return-stripped versions
+results/*.txt
+!results/*.clean.txt
