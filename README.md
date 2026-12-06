@@ -261,7 +261,7 @@ Both checkpoints were saved by the upstream `save()` and carry `epoch` and `stat
 ## Reproducing
 
 ```bash
-git clone <this-repo> && cd <this-repo>
+git clone https://github.com/aryastark08/p023-expressive-losses-reproduction.git && cd https://github.com/aryastark08/p023-expressive-losses-reproduction.git
 ./environment/setup.sh            # ~10 min; clones upstream at pinned commits
 source ~/p023/venv/bin/activate
 ./commands/06_run_all.sh          # ~12 h end to end
