@@ -1,0 +1,28 @@
+# --- never commit ---
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# datasets (auto-downloaded by the training script)
+data/
+expressive-losses/data/
+
+# trained checkpoints — too large for git, published via Google Drive (see README)
+*.pt
+*ckpt_last
+*ckpt_best
+model_mnist/
+
+# per-image verification caches: 10k pickle files per model.
+# The information is exported to results/*.csv instead.
+*_ver/
+mnist-0_ver/
+
+# upstream repositories, cloned by environment/setup.sh at pinned commits
+expressive-losses/
+auto_LiRPA/
+oval-bab/
+
+# raw tee'd logs contain tqdm carriage returns; commit the cleaned versions
+results/raw/

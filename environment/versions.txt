@@ -1,0 +1,6 @@
+# Placeholder
+
+Generate on the machine that produced the results:
+
+    source ~/p023/venv/bin/activate
+    uv pip freeze > environment/versions.txt
