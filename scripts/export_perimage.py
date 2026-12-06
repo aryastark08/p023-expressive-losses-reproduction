@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Export verify.py's per-image verdicts to CSV.
 
-verify.py writes one pickle per test image into a directory derived from the
-checkpoint path (verify.py:70: ver_logdir = args.load.split(".")[0] + '_ver').
+verify.py writes one pickle per test image into a directory derived from the checkpoint path (verify.py:70: ver_logdir = args.load.split(".")[0] + '_ver').
 It records, per image:
 
     ok        clean prediction correct
@@ -12,12 +11,10 @@ It records, per image:
     ver_ok    certified by the cascade actually run
               (= crown_ok on a --crown_ver run; = the BaB verdict on a BaB run)
 
-The console only ever prints the aggregate for `ver_ok`, so the IBP and CROWN
-counts have to be read back from these files.  A BaB run overwrites `ver_ok` in
-place, so run this after each stage you want to keep.
+The console only ever prints the aggregate for `ver_ok`, so the IBP and CROWN counts have to be read back from these files.  A BaB run overwrites `ver_ok` in
+place, so this must be run after each stage whose results are to be preserved.
 
-Note ok/ibp_ok/crown_ok are ints while pgd_ok/ver_ok are floats upstream; they
-are cast on output.
+Note ok/ibp_ok/crown_ok are ints while pgd_ok/ver_ok are floats upstream; they are cast on output.
 """
 import csv
 import os
