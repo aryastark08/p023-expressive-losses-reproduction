@@ -241,20 +241,30 @@ upstream file was modified — every result comes from stock code invoked with t
 
 ## Trained models
 
-Checkpoints are too large for git and are published separately:
+Both checkpoints are attached to the [v1.0 release](https://github.com/aryastark08/p023-expressive-losses-reproduction/releases/tag/v1.0).
+They are 152 MB each, over GitHub's 100 MB per-file limit for committed files, so they are
+distributed as release assets rather than tracked in git.
 
-| Model | Link | sha256 |
+| Model | Download | Size |
 |---|---|---|
-| Plain IBP baseline, MNIST ε = 0.1 | *[Google Drive link]* | *[sha256]* |
-| MTL-IBP (α = 1e-2), MNIST ε = 0.1 | *[Google Drive link]* | *[sha256]* |
+| Plain IBP baseline, MNIST ε = 0.1 | [`mnist_eps0.1_ibp_baseline.pt`](https://github.com/aryastark08/p023-expressive-losses-reproduction/releases/download/v1.0/mnist_eps0.1_ibp_baseline.pt) | 152 MB |
+| MTL-IBP (α = 1e-2), MNIST ε = 0.1 | [`mnist_eps0.1_mtlibp_alpha1e-2.pt`](https://github.com/aryastark08/p023-expressive-losses-reproduction/releases/download/v1.0/mnist_eps0.1_mtlibp_alpha1e-2.pt) | 152 MB |
 
-The authors' released MTL-IBP checkpoint is **not** redistributed here; download it from the
+```
+c2c78b5d4fcb684958b3ac4ad3717dfa535907d98edae5758b8f11bc5215612e  mnist_eps0.1_ibp_baseline.pt
+bf8efbc3a5a8117bc882f6c1cf4eebcf0390daa2fd4de8c00b7691ad3d5af393  mnist_eps0.1_mtlibp_alpha1e-2.pt
+```
+
+These are the files written by `commands/01_train_ibp_baseline.sh` and
+`commands/02_train_mtlibp.sh`, renamed from `cnn_fast_<timestamp>_ckpt_last`; the contents are
+unmodified and the checksums above match the originals byte for byte.
+
+The authors' released MTL-IBP checkpoint is not redistributed here; it is available from the
 upstream README's model table:
 `https://sail.doc.ic.ac.uk/data/expressive-losses-models-iclr24/mnist-0.1-mtlibp.pt`
 
-Both checkpoints were saved by the upstream `save()` and carry `epoch` and `state_dict` keys. Note
-`utils.py:185` loads with `strict=False`: a key-name mismatch loads nothing and raises no error, so
-**validate any load by checking clean accuracy first** (98.93% / 99.28% / 99.25% respectively).
+Each checkpoint carries `epoch`, `state_dict` and `optimizer` keys and loads with `--load <path>`.
+Note `utils.py:185` loads with `strict=False`: a key-name mismatch loads nothing and raises no error, so validate any load by checking clean accuracy first. 98.93% for the baseline, 99.28% for MTL-IBP.
 
 ---
 
