@@ -1,6 +1,6 @@
 # Reproducing *Expressive Losses for Verified Robustness via Convex Combinations*
 
-A reproduction study of **MTL-IBP** on **MNIST at ε = 0.1**, with a matched plain-IBP control and
+A reproduction study of **MTL-IBP** and **CC-IBP** on **MNIST at ε = 0.1**, with a matched plain-IBP control and
 three verifiers of increasing strength.
 
 > De Palma, Bunel, Dvijotham, Kumar, Stanforth, Lomuscio.
@@ -14,14 +14,18 @@ Course project, AI & Cybersecurity, University of Luxembourg.
 
 ## Summary
 
-The paper's MNIST ε = 0.1 result reproduces. Standard accuracy lands within **0.03 pp** and verified
-robust accuracy within **0.13 pp** of the published figures — both inside the paper's own reported
-run-to-run σ of 0.29 pp.
+The paper's MNIST ε = 0.1 results reproduce for both expressive losses tested. For MTL-IBP, standard accuracy lands within **0.03 pp** and branch-and-bound-verified accuracy within **0.13 pp** of the published figures. And, for CC-IBP, every verifier rung lands within **0.15 pp** of Tables 4 and 6.
+The paper reports no run-to-run variance for MNIST. Its only variability study (Table 10, Appendix G.8) is CIFAR-10 at ε = 8/255, so these are direct comparisons, not significance tests.
 
 Getting there required establishing something the published numbers conflate: **certified accuracy
 is a property of a *(model, verifier)* pair, not of a model.** An initial 1.79 pp shortfall against
 the paper turned out to be **93% attributable to the verifier and 7% to training**, measured two
 independent ways.
+
+CC-IBP makes the same point more sharply. Its IBP-on1y accuracy is 94.45%, 2.14 pp
+below MTL-IBP's, yet branch-and-bound lifts it to 98.38%, recovering about 2.4 times
+as many images as it does for MTL-IBP (+393 vs +166). Where a model lands depends on
+the verifier at least as much as on the loss it was trained with.
 
 The consequence: under a weak verifier, plain IBP training appears to beat MTL-IBP by 1.30 pp. Under
 the paper's branch-and-bound verifier, MTL-IBP wins. **The same two frozen networks support opposite
@@ -35,20 +39,29 @@ conclusions depending on how they are certified.**
 
 MNIST, ε = 0.1 (ℓ∞), CNN7 with BatchNorm, full 10,000-image test set.
 
-| Model | Clean | PGD-40 | IBP only | CROWN | **OVAL BaB** | undetermined |
+```
+| Model | Clean | PGD-40 (0.1ε) | IBP only | CROWN | **OVAL BaB** | undetermined |
 |---|---|---|---|---|---|---|
 | Plain IBP baseline (this study) | 98.93 | 98.25 | 97.89 | 97.89 | **98.18** | 4 |
 | MTL-IBP (this study) | 99.28 | 98.36 | 96.59 | 96.93 | **98.25** | 2 |
-| MTL-IBP (authors' weights, this pipeline) | 99.25 | — | 96.67 | 97.17 | **98.38** | 4 |
-| MTL-IBP (paper, Table 4) | 99.25 | — | — | — | **98.38** | — |
+| CC-IBP (this study) | 99.30 | 98.57 | 94.45 | 96.47 | **98.38** | 9 |
+| MTL-IBP (authors' weights, this pipeline) | 99.25 | 98.48 | 96.67 | 97.17 | **98.38** | 4 |
+| MTL-IBP (paper, Tables 4 & 6) | 99.25 | — | 96.67 | 97.17 | **98.38** | — |
+| CC-IBP (paper, Tables 4 & 6) | 99.30 | — | 94.30 | 96.37 | **98.43** | — |
+```
+
+Note on the PGD column: these are the step-0.1ε attack (`03_eval_ibp_only.sh`,`train.py`), not `verify.py`'s internal step-0.035ε.
 
 All branch-and-bound runs use the paper's settings: `bab_configs/cnn7_naive_noearly.json`, 1800 s
 per-image timeout, early termination disabled. "Undetermined" counts images branch-and-bound could
 neither verify nor falsify within that budget, so the BaB column reports *true* robust accuracy to
-within 2–4 images rather than a lower bound.
+within 2 to 9 images rather than a lower bound.
 
-**Pipeline validation.** The authors' released checkpoint, through this pipeline, certifies at
-**9838/10000 = 98.38%** — the paper's published figure, exact to four digits.
+**Pipe1ine validation. ** The authors' released MTL-IBP checkpoint, through this
+pipeline, reproduces the paper's figures under all three verifiers —> 96.67 / 97.17 /
+**98.38%** (9838/10000), exact to the published digits (Tables 4, 6). The authors'
+released CC-IBP checkpoint reproduces clean accuracy and IBP certification exactly,
+99.30% / 94.30%.
 
 ### Decomposition of the 1.79 pp gap
 
@@ -57,19 +70,25 @@ within 2–4 images rather than a lower bound.
 | Verifier (IBP-only → OVAL BaB) | 98.25 − 96.59 | 1.66 pp | **93%** |
 | Training (this study vs. authors', same verifier) | 98.38 − 98.25 | 0.13 pp | 7% |
 
-The residual is 13 images out of 10,000, inside the paper's σ of 0.29 pp. An independent measurement
-in the opposite direction — the authors' weights under the IBP-only verifier, 96.67% against this
-study's 96.59% — puts the split at 95.5% / 4.5%. The two agree.
+The residual is 13 images out of 10,000. An independent measurement in the opposite direction; the authors' weights under the IBP-on1y verifier, 96.67% against this
+study's 96.59% puts the split at 95.5% / 4.5%. The two agree. 
+
+The same decomposition for CC-IBP is even more verifier-dominated. Its IBP-only accuracy of 94.45% against the paper's branch-and-bound figure of 98.43% is a 3.98 pp shortfall, of which branch-and-bound recovers 3.93 pp (98.7%, +393 images).
+This leaves 0.05 pp i.e. five images out of 10,000, attributable to training.
 
 ### Upgrading the verifier helps the two methods very differently
 
+```
 | Model | IBP-only → BaB | images |
 |---|---|---|
 | Plain IBP baseline | +0.29 pp | +29 |
 | MTL-IBP (this study) | +1.66 pp | +166 |
+| CC-IBP (this study) | +3.93 pp | +393 |
 | MTL-IBP (authors') | +1.71 pp | +171 |
+```
 
-A 5.7× asymmetry — and it reverses the ranking:
+The spread runs from +29 images for the IBP-trained baseline to +393 for CC-IBP.This is a 13.6x range in how much branch-and-bound recovers, tracking how far each loss sits from the IBP objective.
+
 
 | Verifier | Plain IBP | MTL-IBP | leader |
 |---|---|---|---|
@@ -91,8 +110,7 @@ visible only under a complete verifier.
 
 ## How the experiments follow from each other
 
-**The observation.** Standard accuracy reproduced to 0.03 pp; certified accuracy did not —
-96.59% against the paper's 98.38%.
+**The observation.** Standard accuracy reproduced to 0.03 pp; certified accuracy did not —> 96.59% against the paper's 98.38%.
 
 **The framing.** A certified-accuracy gap has exactly two possible sources: the model is genuinely
 less robust (**H1**, training), or the verifier is weaker and fails to prove robustness that is
@@ -103,16 +121,13 @@ fragile.
 factor while holding the other fixed. The only configuration in which the model is *known* to be the
 paper's is the authors' released checkpoint, reported at 98.38% under their verifier. Running those
 weights through this study's IBP-only verifier discriminates: ≈98.4% indicates H1, ≈96.6% indicates
-H2. **Result: 96.67% → H2.** Its clean accuracy returned 99.25%, matching Table 4 exactly, which
-confirms the state dict loaded completely — relevant because `utils.py:185` loads with
+H2. **Result: 96.67% → H2.** Its clean accuracy returned 99.25%, matching Table 4 exactly. This confirms that the state dict loaded completely, which is relevant because `utils.py:185` loads with
 `strict=False` and a key mismatch would load nothing silently.
 
 **Experiment 2 — CROWN.** "The verifier is weaker" is a relabelling, not an explanation. Verifiers
-form a hierarchy: IBP ⊂ CROWN ⊂ branch-and-bound. IBP and CROWN are *incomplete* — one bound
-computation that concedes when inconclusive. Branch-and-bound is *complete* — it splits on unstable
-ReLUs and recurses. CROWN therefore answers a specific question: is the gap about **relaxation
-tightness** or about **search**? **Result: CROWN rescued 0 images for the plain IBP baseline and 34
-for MTL-IBP**, across all 10,000. The gap narrowed but did not close. The answer is search.
+form a hierarchy: IBP ⊂ CROWN ⊂ branch-and-bound. IBP and CROWN are *incomplete* due to being one bound computation that concedes when inconclusive. Branch-and-bound is *complete* because it splits on unstable
+ReLUs and recurses. CROWN therefore answers a specific question: is the gap about **relaxation tightness** or about **search**?
+**Result: CROWN rescued 0 images for the plain IBP baseline and 34 for MTL-IBP**, across all 10,000. The gap narrowed but did not close. The answer is search.
 
 The zero is the sharper half. CROWN can never verify *fewer* images than IBP, since `verify.py`
 takes `max(CROWN, IBP)` per image. That it verified no *additional* image for an IBP-trained network
@@ -141,10 +156,16 @@ the IBP bound directly, so that bound is nearly tight for it and a cheap verifie
 all its provable robustness. MTL-IBP at α = 0.01 sits near the adversarial end, where nothing in the
 objective tightens the IBP relaxation.
 
-**The verification effort required therefore scales with (1 − α).** A low-α expressive loss buys
-accuracy and robustness but shifts cost from training to verification. α and the verification budget
-are coupled design choices — a point the paper does not make, because it reports only
-branch-and-bound numbers and so never observes the dependence.
+Within the MTL / plain-IBP family this gives a clear ordering: plain IBP (α = 1) needs
+almost no verifier help, and MTL-IBP (α = 0.01) needs more, which is consistent with the paper's
+ §3, "larger α corresponding to less precise verifiers." But α does not transfer across
+ loss constructions as a predictor of verification effort: CC-IBP, at ten times
+ MTL-IBP's α, required the largest IBP→BaB recovery of the three (). 
+Additionally, it also leaves the most amount of images undetermined (9 vs 2 for MTL-IBP).
+The coupling between the loss and the verification budget is real; a single (1 − α) formula
+ is not. The paper reports IBP and CROWN/IBP for its own models (Table 6, Figure 1), so
+ the direction is visible there; this study measures it with an IBP-trained control the
+ paper does not include.
 
 ### An explanation ruled out
 
@@ -174,31 +195,43 @@ prove, inside which the true robustness lies:
 | CROWN | 96.93% | 1.43 pp |
 | **OVAL BaB** | **98.25%** | **0.02 pp** |
 
-Under branch-and-bound only 2 images of 10,000 remain undetermined, pinning true robust accuracy to
-[98.25%, 98.27%]. Both incomplete bounds were loose, in opposite directions: IBP-only understated
-true robustness by 166 images, while PGD-40 overstated it by 9 — images it could not break but the
-500-iteration MI-FGSM search inside branch-and-bound could.
+CC-IBP leaves 9 images of 10,000 undetermined at the 1800 s timeout, pinning its true
+robust accuracy to [98.38%, 98.47%] — BaB-certified up to attack-survived. The paper's
+98.43% falls inside that interval, so the result is consistent with the published
+figure rather than 0.05 pp short of it.
+
+Under branch-and-bound only 2 images of 10,000 remain undetermined, pinning MTL-IBP's true robust accuracy to [98.25%, 98.27%].
+Both incomplete bounds were loose in opposite directions: IBP-only understated true robustness by 166 images,
+while the step-0.1ε PGD-40 overstated it by a handful images it could not break but the 500-iteration MI-FGSM search inside branch-and-bound could.
+
+CC-IBP's interval is wider: 9 images remain undetermined at the 1800 s timeout, pinning its true robust accuracy to [98.38%, 98.47%].
+The paper's 98.43% falls inside it, so the result is consistent with the published figure rather than 0.05 pp short.
 
 ---
 
 ## What this study does and does not establish
 
+```
 | Claim | Status |
 |---|---|
-| Reproduces the paper's standard accuracy | **Yes** — 99.28 vs 99.25, within σ |
-| Reproduces the paper's verified robust accuracy | **Yes, with the paper's verifier** — 98.25 vs 98.38, within σ |
+| Reproduces the paper's standard accuracy | **Yes** — 99.28 vs 99.25 |
+| Reproduces the paper's verified robust accuracy | **Yes, with the paper's verifier** — 98.25 vs 98.38 |
 | Reproduces the published figure on the authors' own weights | **Yes** — 9,838/10,000, exact |
 | Reproduces the paper's IBP baseline | **No such baseline exists in the paper** |
 | Reproduces the paper's PGD accuracy | **No PGD column exists for MNIST** |
-| MTL-IBP beats plain IBP on clean accuracy | **Not at n = 1** — +0.35 pp, same order as σ |
-| MTL-IBP certifies worse under IBP-only | **Yes** — 1.30 pp, ≈5σ |
+| MTL-IBP beats plain IBP on clean accuracy | **Not at n = 1** — +0.35 pp |
+| MTL-IBP certifies worse under IBP-only | **Yes** — 1.30 pp |
+| Reproduces CC-IBP standard accuracy | **Yes** — 99.30 vs 99.30, exact |
+| Reproduces CC-IBP under branch-and-bound | **Yes** — 98.38 vs paper 98.43, within 0.05 pp (5 images) |
+| Reproduces CC-IBP on the authors' weights (clean, IBP) | **Yes** — 99.30 / 94.30, exact |
+| CC-IBP depends on the verifier more than MTL-IBP | **Yes** — IBP→BaB +393 images vs +166 |
 | The shortfall was the verifier, not training | **Yes, measured twice** — 93% / 7% |
 | Unstable-ReLU count explains the asymmetry | **No** — ruled out above |
 | The verifier changes which method looks better | **Yes** — plain IBP leads by 1.30 pp under IBP-only, trails by 0.07 pp under BaB |
 | CROWN closes the gap | **No** — +0 images for plain IBP, +34 for MTL-IBP |
-| The paper's stated 5e-5 learning rate is a typo | **Inference, well supported** — not proof |
+| The paper's stated 5e-5 learning rate is a typo | **Plausible inference, not tested** |
 | MTL-IBP is superior to IBP training in general | **Not established** — one seed, one setting, 7-image margin |
-
+```
 ---
 
 ## Repository layout
@@ -241,7 +274,7 @@ upstream file was modified — every result comes from stock code invoked with t
 
 ## Trained models
 
-Both checkpoints are attached to the [v1.0 release](https://github.com/aryastark08/p023-expressive-losses-reproduction/releases/tag/v1.0).
+Three checkpoints are attached to the [v1.0 release] (https://github.com/aryastark08/p023-expressive-losses-reproduction/releases/tag/v1.0).
 They are 152 MB each, over GitHub's 100 MB per-file limit for committed files, so they are
 distributed as release assets rather than tracked in git.
 
@@ -249,14 +282,16 @@ distributed as release assets rather than tracked in git.
 |---|---|---|
 | Plain IBP baseline, MNIST ε = 0.1 | [`mnist_eps0.1_ibp_baseline.pt`](https://github.com/aryastark08/p023-expressive-losses-reproduction/releases/download/v1.0/mnist_eps0.1_ibp_baseline.pt) | 152 MB |
 | MTL-IBP (α = 1e-2), MNIST ε = 0.1 | [`mnist_eps0.1_mtlibp_alpha1e-2.pt`](https://github.com/aryastark08/p023-expressive-losses-reproduction/releases/download/v1.0/mnist_eps0.1_mtlibp_alpha1e-2.pt) | 152 MB |
+| CC-IBP (α = 1e-1), MNIST ε = 0.1 | [`mnist_eps0.1_ccibp_alpha1e-1.pt`](https://github.com/aryastark08/p023-expressive-losses-reproduction/releases/download/v1.0/mnist_eps0.1_ccibp_alpha1e-1.pt) | 152 MB |
 
 ```
 c2c78b5d4fcb684958b3ac4ad3717dfa535907d98edae5758b8f11bc5215612e  mnist_eps0.1_ibp_baseline.pt
 bf8efbc3a5a8117bc882f6c1cf4eebcf0390daa2fd4de8c00b7691ad3d5af393  mnist_eps0.1_mtlibp_alpha1e-2.pt
+a113d7c9b846bfe31c6dfada1d6dd47de4b77a6aa42649267bf3da555902e71c  mnist_eps0.1_ccibp_alpha1e-1.pt
 ```
 
 These are the files written by `commands/01_train_ibp_baseline.sh` and
-`commands/02_train_mtlibp.sh`, renamed from `cnn_fast_<timestamp>_ckpt_last`; the contents are
+`commands/02_train_mtlibp.sh`, `commands/07_train_ccibp.sh` renamed from `cnn_fast_<timestamp>_ckpt_last`; the contents are
 unmodified and the checksums above match the originals byte for byte.
 
 The authors' released MTL-IBP checkpoint is not redistributed here; it is available from the
@@ -331,13 +366,21 @@ Confirmed from this study's own `train.log` against the paper's Table 3 and Appe
 The optimizer is a gap recovered from the artifact: Appendix F.2 gives learning rate, batch size,
 clipping, initialization and regularization but never names the optimizer. It is Adam.
 
-### The control is matched on one variable
+### The control matches on every argument but the loss
 
 Diffing the two training runs' argument namespaces, exactly five fields differ: `mtlibp`,
 `mtlibp_coeff`, `train_att_n_steps`, `train_att_step_size`, and `dir`. Everything else is identical,
 including `seed = 100`, so both runs share initialization and data ordering. The first two
 differences are the loss; the next two are required by it, since plain IBP has no adversarial term
 and therefore needs no attack; the last is bookkeeping.
+
+The two runs' argument namespaces differ in exactly those five fields, but the effective
+objective differs in three ways the arguments do not show: the loss itself; the ℓ1
+penalty, which `train.py:173` applies only in the expressive-loss branch and silently
+ignores for plain IBP even though `--l1_coeff` is passed; and the BatchNorm statistics
+used inside the IBP bound, which come from the adversarial batch for the expressive
+losses and the clean batch for plain IBP. Read it as the standard IBP recipe against the
+MTL-IBP recipe, not a single-variable α ablation.
 
 The paper provides no equivalent control. Its Table 4 `IBP*` row is attributed to Mao et al. (2024)
 and the asterisk denotes a network **4× wider** than the paper's own architecture, so comparing
@@ -349,12 +392,13 @@ against it would confound the loss with model capacity.
 
 | Deviation | Reason | Impact |
 |---|---|---|
-| PyTorch 2.0.1 + CUDA 11.8 (paper: 1.11 / 11.3) | no 1.11 build supports the RTX 4060 | none observed — see below |
+| PyTorch 2.0.1 + CUDA 11.8 (upstream README: Python 3.7, PyTorch 1.11 / CUDA 11.3) | no 1.11 build supports the RTX 4060 | none observed — see below |
 | Learning rate **5e-4**, the code default (paper Appendix F.2 states **5e-5**) | followed the released command, which passes no `--lr` | none measurable — see below |
 | auto_LiRPA pinned to `2553832` | the upstream README pins no commit, so the original build is not reproducible | makes this study reproducible; a deviation only in that the paper specifies nothing |
 | Single seed (100) | matches the paper's MNIST methodology — Appendix G.8 repeats only CIFAR-10 ε=8/255 | differences below ~0.3 pp not treated as meaningful |
 | `--ib_batch_size 512` (README: 2000) | memory, on an 8 GB card | not a method parameter; does not change verdicts |
-| IBP-only and CROWN reported alongside BaB | the paper certifies only with BaB | the weaker rungs are sound but looser, so those figures are valid lower bounds |
+| IBP-only and CROWN reported alongside BaB | the paper reports IBP and CROWN/IBP for its own models (Table 6); this study adds them for an IBP-trained control | the weaker
+rungs are sound but looser, so those figures are valid lower bounds |
 
 ### On the learning rate
 
@@ -432,10 +476,9 @@ Behaviours of the upstream code that cost time and are not documented in its REA
 
 ## Limitations and further work
 
-This study covers one of roughly twenty configurations in the paper: a single dataset, a single ε, a
-single expressive loss, one seed. It does not test the paper's claims about CC-IBP, Exp-IBP or any
-setting beyond MNIST ε = 0.1, and it does not reproduce the α ablation that is the paper's own
-central argument.
+This study covers two of the 16 configurations in Table 3: MTL-IBP and CC-IBP at MNIST ε = 0.1, each under three verifiers, with a matched plain-IBP control. 
+It does not test Exp-IBP (the paper gives no MNIST configuration for it), any larger radius, or any other
+dataset, and it does not reproduce the α ablation that is the paper's own central argument.
 
 Ranked by what each would add:
 

@@ -29,6 +29,7 @@ RUNS = {
     "ibp":     "model_mnist/ibp_eps0_ver",
     "mtlibp":  "model_mnist/mtlibp_eps0_ver",
     "authors": "mnist-0_ver",
+    "ccibp":   "model_mnist/ccibp_eps0_ver",
 }
 
 
