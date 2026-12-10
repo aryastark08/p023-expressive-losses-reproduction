@@ -191,8 +191,7 @@ prove, inside which the true robustness lies:
 
 
 Under branch-and-bound only 2 images of 10,000 remain undetermined, pinning MTL-IBP's true robust accuracy to [98.25%, 98.27%].
-Both incomplete bounds were loose in opposite directions: IBP-only understated true robustness by 166 images,
-while the step-0.1ε PGD-40 overstated it by a handful images it could not break, but the 500-iteration MI-FGSM search inside branch-and-bound could.
+Both incomplete bounds were loose in opposite directions: IBP, a sound verifier, under-counts; it proves 166 fewer robust images than branch-and-bound, because it concedes whenever its bound is inconclusive. PGD-40, an attack, over-counts; a handful of images it fails to break are in fact breakable by the stronger 500-step attack inside branch-and-bound. The truth lies between them, and branch-and-bound pins it to within 2 images.
 
 CC-IBP's interval is wider: 9 images remain undetermined at the 1800 s timeout, pinning its true robust accuracy to [98.38%, 98.47%].
 The paper's 98.43% falls inside it, so the result is consistent with the published figure rather than 0.05 pp short.
